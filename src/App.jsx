@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import SiteFooter from './components/SiteFooter.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
+import { AuthProvider } from './context/AuthProvider.jsx'
 import { CarritoProvider } from './context/CarritoProvider.jsx'
 import AdminProductosPage from './pages/AdminProductosPage.jsx'
 import BlogDetallePage from './pages/BlogDetallePage.jsx'
@@ -18,41 +19,43 @@ import AdminUsuariosPage from './pages/AdminUsuariosPage.jsx'
 
 function App() {
   return (
-    <CarritoProvider>
-      <div className="app-shell">
-        <SiteHeader />
-        <Routes>
-          <Route path="/" element={<InicioPage />} />
+    <AuthProvider>
+      <CarritoProvider>
+        <div className="app-shell">
+          <SiteHeader />
+          <Routes>
+            <Route path="/" element={<InicioPage />} />
 
-          <Route path="/productos" element={<CatalogoPage />} />
-          <Route path="/productos/:id" element={<ProductoDetallePage />} />
-          <Route path="/carrito" element={<CarritoPage />} />
-          <Route path="/registro" element={<RegistroPage />} />
-          <Route path="/login" element={<InicioSesionPage />} />
-          <Route path="/contacto" element={<ContactoPage />} />
+            <Route path="/productos" element={<CatalogoPage />} />
+            <Route path="/productos/:id" element={<ProductoDetallePage />} />
+            <Route path="/carrito" element={<CarritoPage />} />
+            <Route path="/registro" element={<RegistroPage />} />
+            <Route path="/login" element={<InicioSesionPage />} />
+            <Route path="/contacto" element={<ContactoPage />} />
 
-          <Route path="/nosotros" element={<NosotrosPage />} />
+            <Route path="/nosotros" element={<NosotrosPage />} />
 
-          <Route path="/blog" element={<BlogPage />} />
-          <Route path="/blog/:id" element={<BlogDetallePage />} />
+            <Route path="/blog" element={<BlogPage />} />
+            <Route path="/blog/:id" element={<BlogDetallePage />} />
 
-          <Route path="/admin/productos" element={<AdminProductosPage />} />
+            <Route path="/admin/productos" element={<AdminProductosPage />} />
 
-          <Route path="/admin/usuarios" element={<AdminUsuariosPage />} />
+            <Route path="/admin/usuarios" element={<AdminUsuariosPage />} />
 
-          <Route
-            path="*"
-            element={
-              <PlaceholderPage
-                title="Página no encontrada"
-                description="La dirección ingresada no corresponde a una página existente."
-              />
-            }
-          />
-        </Routes>
-        <SiteFooter />
-      </div>
-    </CarritoProvider>
+            <Route
+              path="*"
+              element={
+                <PlaceholderPage
+                  title="Página no encontrada"
+                  description="La dirección ingresada no corresponde a una página existente."
+                />
+              }
+            />
+          </Routes>
+          <SiteFooter />
+        </div>
+      </CarritoProvider>
+    </AuthProvider>
   )
 }
 
