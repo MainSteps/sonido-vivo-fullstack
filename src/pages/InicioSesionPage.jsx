@@ -49,14 +49,12 @@ function InicioSesionPage() {
       return
     }
 
-    // Los datos son válidos: se los mandamos al back
     setEnviando(true)
 
     try {
       await login(email.trim(), password)
       navigate("/")
     } catch (error) {
-      // Ej: "Credenciales inválidas" (401) o servidor apagado
       setMensajeFormulario(mensajeDeError(error))
     } finally {
       setEnviando(false)

@@ -19,7 +19,6 @@ function SiteHeader() {
   const { items } = useCarrito()
   const { usuario, estaLogueado, logout } = useAuth()
 
-  // Con sesión iniciada no tiene sentido mostrar Iniciar sesión ni Registrarse
   const enlacesVisibles = estaLogueado
     ? enlaces.filter(
         (enlace) => enlace.to !== '/login' && enlace.to !== '/registro',

@@ -13,8 +13,6 @@ function guardarSesionVigente() {
   })
 }
 
-// Cambiamos el "adaptador" de axios para no salir a internet:
-// responde lo que le pidamos y guarda la petición que recibió.
 let peticion = null
 
 function responderOk() {

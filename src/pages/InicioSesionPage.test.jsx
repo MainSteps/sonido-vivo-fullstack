@@ -7,10 +7,8 @@ import { CLAVE_SESION } from "../services/sesionService.js"
 import { login } from "../services/authService.js"
 import InicioSesionPage from "./InicioSesionPage.jsx"
 
-// No llamamos al back de verdad: reemplazamos authService por uno falso
 vi.mock("../services/authService.js")
 
-// La página necesita AuthProvider y un router, y una ruta "/" de destino
 function mostrarPagina() {
   render(
     <MemoryRouter initialEntries={["/login"]}>

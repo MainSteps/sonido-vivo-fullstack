@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { registrar } from '../services/authService.js'
 import RegistroPage from './RegistroPage.jsx'
 
-// No llamamos al back de verdad: reemplazamos authService por uno falso
 vi.mock('../services/authService.js')
 
 describe('RegistroPage', () => {
