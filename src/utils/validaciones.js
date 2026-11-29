@@ -68,7 +68,6 @@ export function validarContrasena(password) {
   return password.length >= 4 && password.length <= 10
 }
 
-// El back (RegistroRequest) exige entre 8 y 100 caracteres
 export function validarContrasenaRegistro(password) {
   return password.length >= 8 && password.length <= 100
 }

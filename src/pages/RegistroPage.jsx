@@ -166,8 +166,6 @@ function RegistroPage() {
       return
     }
 
-    // El back solo guarda nombre, email y contraseña.
-    // Los demás campos (RUN, región, etc.) solo se validan aquí.
     const nombreCompleto = `${nombre.trim()} ${apellidos.trim()}`
 
     setEnviando(true)
@@ -178,7 +176,6 @@ function RegistroPage() {
         "Cuenta creada. Ahora puedes iniciar sesión.",
       )
     } catch (error) {
-      // Ej: "El email ya está registrado" (409)
       setMensajeFormulario(mensajeDeError(error))
     } finally {
       setEnviando(false)

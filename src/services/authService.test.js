@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import api from './api.js'
 import { login, registrar } from './authService.js'
 
-// Reemplazamos el cliente axios por uno falso para ver qué le pedimos
 vi.mock('./api.js', () => ({ default: { post: vi.fn() } }))
 
 describe('authService', () => {
