@@ -1,14 +1,17 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 
+import { useAuth } from "../context/AuthContext.js"
+import { mensajeDeError } from "../utils/mensajeError.js"
 import {
   validarCampoObligatorio,
-  validarContrasena,
-  validarDominioCorreo,
   validarLongitudMaxima,
 } from "../utils/validaciones"
 
 function InicioSesionPage() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
 
@@ -16,8 +19,9 @@ function InicioSesionPage() {
   const [mensajePassword, setMensajePassword] = useState("")
   const [mensajeFormulario, setMensajeFormulario] =
     useState("")
+  const [enviando, setEnviando] = useState(false)
 
-  function validarFormulario(event) {
+  async function validarFormulario(event) {
     event.preventDefault()
 
     setMensajeEmail("")
@@ -38,13 +42,6 @@ function InicioSesionPage() {
       return
     }
 
-    if (!validarDominioCorreo(email)) {
-      setMensajeEmail(
-        "Use un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.",
-      )
-      return
-    }
-
     if (!validarCampoObligatorio(password)) {
       setMensajePassword(
         "Debe ingresar su contraseña.",
@@ -52,30 +49,31 @@ function InicioSesionPage() {
       return
     }
 
-    if (!validarContrasena(password)) {
-      setMensajePassword(
-        "La contraseña debe tener entre 4 y 10 caracteres.",
-      )
-      return
-    }
+    // Los datos son válidos: se los mandamos al back
+    setEnviando(true)
 
-    setMensajeFormulario(
-      "Demostración de Sonido Vivo: los campos están completados, pero no se inicia una sesión real.",
-    )
+    try {
+      await login(email.trim(), password)
+      navigate("/")
+    } catch (error) {
+      // Ej: "Credenciales inválidas" (401) o servidor apagado
+      setMensajeFormulario(mensajeDeError(error))
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
     <main>
       <section className="page-section">
         <p className="eyebrow">
-          Acceso de demostración
+          Acceso
         </p>
 
         <h1>Iniciar sesión</h1>
 
         <p>
-          Ingresa con datos de prueba. No se inicia una
-          sesión real.
+          Ingresa con tu correo y tu contraseña.
         </p>
 
         <form
@@ -111,9 +109,8 @@ function InicioSesionPage() {
             <input
               id="input-password-login"
               type="password"
-              minLength="4"
-              maxLength="10"
-              placeholder="Ingrese una contraseña de prueba"
+              maxLength="100"
+              placeholder="Ingrese su contraseña"
               value={password}
               onChange={(event) =>
                 setPassword(event.target.value)
@@ -128,8 +125,9 @@ function InicioSesionPage() {
           <button
             id="btn-inicio-sesion"
             type="submit"
+            disabled={enviando}
           >
-            Iniciar sesión
+            {enviando ? "Ingresando..." : "Iniciar sesión"}
           </button>
         </form>
 
@@ -138,7 +136,7 @@ function InicioSesionPage() {
         </p>
 
         <p>
-          ¿No tienes una cuenta de demostración?{" "}
+          ¿No tienes una cuenta?{" "}
           <Link to="/registro">Regístrate aquí</Link>.
         </p>
       </section>

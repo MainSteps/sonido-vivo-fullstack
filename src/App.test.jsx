@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
+import { guardarSesion } from './services/sesionService.js'
 
 describe('Rutas de la aplicación', () => {
   beforeEach(() => {
@@ -194,5 +195,41 @@ describe('Rutas de la aplicación', () => {
     expect(
       screen.getByRole('link', { name: 'Ver carrito, 1 producto' }),
     ).toBeInTheDocument()
+  })
+
+  test('sin sesión el menú muestra Iniciar sesión y Registrarse', () => {
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Registrarse' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión' })).not.toBeInTheDocument()
+  })
+
+  test('con sesión el menú muestra el nombre y permite cerrar sesión', async () => {
+    const usuario = userEvent.setup()
+
+    guardarSesion({
+      token: 'abc',
+      usuario: { id: 1, nombre: 'Ana', email: 'ana@gmail.com', rol: 'CLIENTE' },
+      expiraEn: new Date(Date.now() + 3600000).toISOString(),
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Hola, Ana')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).not.toBeInTheDocument()
+
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument()
+    expect(localStorage.getItem('sonidoVivoSesion')).toBeNull()
   })
 })

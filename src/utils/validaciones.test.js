@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import {
   validarCampoObligatorio,
   validarContrasena,
+  validarContrasenaRegistro,
   validarDominioCorreo,
   validarLongitudMaxima,
   validarRun,
@@ -54,5 +55,14 @@ describe("Validaciones compartidas", () => {
 
   test("rechaza una contraseña demasiado corta", () => {
     expect(validarContrasena("123")).toBe(false)
+  })
+})
+describe("Validación de contraseña de registro", () => {
+  test("acepta una contraseña de 8 caracteres", () => {
+    expect(validarContrasenaRegistro("clave123")).toBe(true)
+  })
+
+  test("rechaza una contraseña de 7 caracteres", () => {
+    expect(validarContrasenaRegistro("clave12")).toBe(false)
   })
 })

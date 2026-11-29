@@ -1,9 +1,11 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { regionesComunas } from "../data/regiones-comunas"
+import { registrar } from "../services/authService.js"
+import { mensajeDeError } from "../utils/mensajeError.js"
 import {
   validarCampoObligatorio,
-  validarContrasena,
+  validarContrasenaRegistro,
   validarDominioCorreo,
   validarLongitudMaxima,
   validarRun,
@@ -38,6 +40,7 @@ function RegistroPage() {
     useState("")
   const [mensajeFormulario, setMensajeFormulario] =
     useState("")
+  const [enviando, setEnviando] = useState(false)
 
   const regionSeleccionada =
     region === ""
@@ -49,7 +52,7 @@ function RegistroPage() {
     setComuna("")
   }
 
-  function validarFormulario(event) {
+  async function validarFormulario(event) {
     event.preventDefault()
 
     setMensajeRun("")
@@ -128,9 +131,9 @@ function RegistroPage() {
       return
     }
 
-    if (!validarContrasena(password)) {
+    if (!validarContrasenaRegistro(password)) {
       setMensajePassword(
-        "La contraseña debe tener entre 4 y 10 caracteres.",
+        "La contraseña debe tener entre 8 y 100 caracteres.",
       )
       return
     }
@@ -163,20 +166,34 @@ function RegistroPage() {
       return
     }
 
-    setMensajeFormulario(
-      "Demostración de Sonido Vivo: los campos revisados están completados. No se creó una cuenta real.",
-    )
+    // El back solo guarda nombre, email y contraseña.
+    // Los demás campos (RUN, región, etc.) solo se validan aquí.
+    const nombreCompleto = `${nombre.trim()} ${apellidos.trim()}`
+
+    setEnviando(true)
+
+    try {
+      await registrar(nombreCompleto, email.trim(), password)
+      setMensajeFormulario(
+        "Cuenta creada. Ahora puedes iniciar sesión.",
+      )
+    } catch (error) {
+      // Ej: "El email ya está registrado" (409)
+      setMensajeFormulario(mensajeDeError(error))
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
     <main>
       <section className="page-section">
         <p className="eyebrow">
-          Cuenta de demostración
+          Nueva cuenta
         </p>
         <h1>Registro de usuario</h1>
         <p>
-          Completa el formulario únicamente con datos de prueba.
+          Completa el formulario para crear tu cuenta.
         </p>
 
         <form
@@ -192,7 +209,7 @@ function RegistroPage() {
               type="text"
               minLength="7"
               maxLength="9"
-              placeholder="Ingrese un RUN de prueba"
+              placeholder="Ingrese su RUN"
               value={run}
               onChange={(event) =>
                 setRun(event.target.value)
@@ -261,9 +278,9 @@ function RegistroPage() {
             <input
               id="input-password"
               type="password"
-              minLength="4"
-              maxLength="10"
-              placeholder="Ingrese una contraseña de prueba"
+              minLength="8"
+              maxLength="100"
+              placeholder="Ingrese una contraseña (mínimo 8 caracteres)"
               value={password}
               onChange={(event) =>
                 setPassword(event.target.value)
@@ -359,7 +376,7 @@ function RegistroPage() {
               id="input-direccion"
               type="text"
               maxLength="300"
-              placeholder="Ingrese una dirección de prueba"
+              placeholder="Ingrese su dirección"
               value={direccion}
               onChange={(event) =>
                 setDireccion(event.target.value)
@@ -370,8 +387,12 @@ function RegistroPage() {
             </p>
           </div>
 
-          <button id="btn-registro" type="submit">
-            Registrarse
+          <button
+            id="btn-registro"
+            type="submit"
+            disabled={enviando}
+          >
+            {enviando ? "Registrando..." : "Registrarse"}
           </button>
         </form>
 
@@ -380,7 +401,7 @@ function RegistroPage() {
         </p>
 
         <p>
-          ¿Ya tienes una cuenta de demostración?{" "}
+          ¿Ya tienes una cuenta?{" "}
           <Link to="/login">Inicia sesión</Link>.
         </p>
       </section>

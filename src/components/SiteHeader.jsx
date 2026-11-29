@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.js'
 import { useCarrito } from '../context/CarritoContext.js'
 
 const enlaces = [
@@ -16,6 +17,14 @@ const enlaces = [
 function SiteHeader() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const { items } = useCarrito()
+  const { usuario, estaLogueado, logout } = useAuth()
+
+  // Con sesión iniciada no tiene sentido mostrar Iniciar sesión ni Registrarse
+  const enlacesVisibles = estaLogueado
+    ? enlaces.filter(
+        (enlace) => enlace.to !== '/login' && enlace.to !== '/registro',
+      )
+    : enlaces
   const cantidadProductos = items.reduce(
     (total, item) => total + item.cantidad,
     0,
@@ -46,7 +55,7 @@ function SiteHeader() {
         className={menuAbierto ? 'main-nav is-open' : 'main-nav'}
         aria-label="Navegación principal"
       >
-        {enlaces.map((enlace) => (
+        {enlacesVisibles.map((enlace) => (
           <NavLink
             key={enlace.to}
             to={enlace.to}
@@ -57,6 +66,22 @@ function SiteHeader() {
             {enlace.label}
           </NavLink>
         ))}
+
+        {estaLogueado && (
+          <>
+            <span className="nav-link">Hola, {usuario.nombre}</span>
+            <button
+              className="nav-link"
+              type="button"
+              onClick={() => {
+                setMenuAbierto(false)
+                logout()
+              }}
+            >
+              Cerrar sesión
+            </button>
+          </>
+        )}
       </nav>
 
       <NavLink
