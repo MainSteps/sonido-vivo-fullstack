@@ -9,21 +9,31 @@ const enlaces = [
   { to: '/nosotros', label: 'Nosotros' },
   { to: '/blog', label: 'Blog' },
   { to: '/contacto', label: 'Contacto' },
-  { to: '/login', label: 'Iniciar sesión' },
-  { to: '/registro', label: 'Registrarse' },
-  { to: '/admin/productos', label: 'Administración' },
+  { to: '/login', label: 'Iniciar sesión', soloInvitado: true },
+  { to: '/registro', label: 'Registrarse', soloInvitado: true },
+  { to: '/admin/productos', label: 'Administración', roles: ['ADMIN'] },
 ]
+
+function puedeVerEnlace(enlace, usuario) {
+  if (enlace.soloInvitado) {
+    return usuario === null
+  }
+
+  if (enlace.roles) {
+    return usuario !== null && enlace.roles.includes(usuario.rol)
+  }
+
+  return true
+}
 
 function SiteHeader() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const { items } = useCarrito()
   const { usuario, estaLogueado, logout } = useAuth()
 
-  const enlacesVisibles = estaLogueado
-    ? enlaces.filter(
-        (enlace) => enlace.to !== '/login' && enlace.to !== '/registro',
-      )
-    : enlaces
+  const enlacesVisibles = enlaces.filter((enlace) =>
+    puedeVerEnlace(enlace, usuario),
+  )
   const cantidadProductos = items.reduce(
     (total, item) => total + item.cantidad,
     0,
