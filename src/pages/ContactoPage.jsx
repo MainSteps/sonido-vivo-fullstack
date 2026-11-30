@@ -1,5 +1,7 @@
 import { useState } from "react"
 
+import { enviarContacto } from "../services/contactoService.js"
+import { mensajeDeError } from "../utils/mensajeError.js"
 import {
   validarCampoObligatorio,
   validarDominioCorreo,
@@ -9,20 +11,24 @@ import {
 function ContactoPage() {
   const [nombre, setNombre] = useState("")
   const [email, setEmail] = useState("")
+  const [asunto, setAsunto] = useState("")
   const [comentario, setComentario] = useState("")
 
   const [mensajeNombre, setMensajeNombre] = useState("")
   const [mensajeEmail, setMensajeEmail] = useState("")
+  const [mensajeAsunto, setMensajeAsunto] = useState("")
   const [mensajeComentario, setMensajeComentario] =
     useState("")
   const [mensajeFormulario, setMensajeFormulario] =
     useState("")
+  const [enviando, setEnviando] = useState(false)
 
-  function validarFormulario(event) {
+  async function validarFormulario(event) {
     event.preventDefault()
 
     setMensajeNombre("")
     setMensajeEmail("")
+    setMensajeAsunto("")
     setMensajeComentario("")
     setMensajeFormulario("")
 
@@ -38,6 +44,13 @@ function ContactoPage() {
       return
     }
 
+    if (!validarCampoObligatorio(email)) {
+      setMensajeEmail(
+        "Debe ingresar su correo electrónico.",
+      )
+      return
+    }
+
     if (!validarLongitudMaxima(email, 100)) {
       setMensajeEmail(
         "El correo electrónico no puede superar los 100 caracteres.",
@@ -45,12 +58,21 @@ function ContactoPage() {
       return
     }
 
-    if (
-      email !== "" &&
-      !validarDominioCorreo(email)
-    ) {
+    if (!validarDominioCorreo(email)) {
       setMensajeEmail(
         "Use un correo @duoc.cl, @profesor.duoc.cl o @gmail.com.",
+      )
+      return
+    }
+
+    if (!validarCampoObligatorio(asunto)) {
+      setMensajeAsunto("Debe ingresar un asunto.")
+      return
+    }
+
+    if (!validarLongitudMaxima(asunto, 200)) {
+      setMensajeAsunto(
+        "El asunto no puede superar los 200 caracteres.",
       )
       return
     }
@@ -69,9 +91,27 @@ function ContactoPage() {
       return
     }
 
-    setMensajeFormulario(
-      "Demostración de Sonido Vivo: la consulta está completa, pero no se envió información real.",
-    )
+    setEnviando(true)
+
+    try {
+      await enviarContacto(
+        nombre.trim(),
+        email.trim(),
+        asunto.trim(),
+        comentario.trim(),
+      )
+      setMensajeFormulario(
+        "Mensaje enviado. Gracias por escribirnos.",
+      )
+      setNombre("")
+      setEmail("")
+      setAsunto("")
+      setComentario("")
+    } catch (error) {
+      setMensajeFormulario(mensajeDeError(error))
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -115,7 +155,7 @@ function ContactoPage() {
 
           <div>
             <label htmlFor="input-email-contacto">
-              Correo electrónico (opcional)
+              Correo electrónico
             </label>
 
             <input
@@ -131,6 +171,27 @@ function ContactoPage() {
 
             <p id="mensaje-email-contacto">
               {mensajeEmail}
+            </p>
+          </div>
+
+          <div>
+            <label htmlFor="input-asunto-contacto">
+              Asunto
+            </label>
+
+            <input
+              id="input-asunto-contacto"
+              type="text"
+              maxLength="200"
+              placeholder="Ingrese el asunto"
+              value={asunto}
+              onChange={(event) =>
+                setAsunto(event.target.value)
+              }
+            />
+
+            <p id="mensaje-asunto-contacto">
+              {mensajeAsunto}
             </p>
           </div>
 
@@ -155,8 +216,12 @@ function ContactoPage() {
             </p>
           </div>
 
-          <button id="btn-contacto" type="submit">
-            Enviar consulta
+          <button
+            id="btn-contacto"
+            type="submit"
+            disabled={enviando}
+          >
+            {enviando ? "Enviando..." : "Enviar consulta"}
           </button>
         </form>
 
