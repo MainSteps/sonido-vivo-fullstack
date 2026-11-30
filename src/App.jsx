@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import RutaProtegida from './components/RutaProtegida.jsx'
 import SiteFooter from './components/SiteFooter.jsx'
 import SiteHeader from './components/SiteHeader.jsx'
 import { AuthProvider } from './context/AuthProvider.jsx'
@@ -15,6 +16,7 @@ import NosotrosPage from './pages/NosotrosPage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import ProductoDetallePage from './pages/ProductoDetallePage.jsx'
 import RegistroPage from './pages/RegistroPage.jsx'
+import SinPermisosPage from './pages/SinPermisosPage.jsx'
 
 function App() {
   return (
@@ -37,7 +39,16 @@ function App() {
             <Route path="/blog" element={<BlogPage />} />
             <Route path="/blog/:id" element={<BlogDetallePage />} />
 
-            <Route path="/admin/productos" element={<AdminProductosPage />} />
+            <Route
+              path="/admin/productos"
+              element={
+                <RutaProtegida roles={['ADMIN']}>
+                  <AdminProductosPage />
+                </RutaProtegida>
+              }
+            />
+
+            <Route path="/sin-permisos" element={<SinPermisosPage />} />
 
             <Route
               path="*"

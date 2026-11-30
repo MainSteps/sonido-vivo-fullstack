@@ -71,6 +71,12 @@ describe('Rutas de la aplicación', () => {
   test('la navegación de administración ya no tiene la página de usuarios', async () => {
     const usuario = userEvent.setup()
 
+    guardarSesion({
+      token: 'abc',
+      usuario: { id: 1, nombre: 'Admin', email: 'admin@sonidovivo.cl', rol: 'ADMIN' },
+      expiraEn: new Date(Date.now() + 3600000).toISOString(),
+    })
+
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
