@@ -68,7 +68,7 @@ describe('Rutas de la aplicación', () => {
     ).toBeInTheDocument()
   })
 
-  test('permite navegar entre los mantenedores de administración', async () => {
+  test('la navegación de administración ya no tiene la página de usuarios', async () => {
     const usuario = userEvent.setup()
 
     render(
@@ -87,12 +87,20 @@ describe('Rutas de la aplicación', () => {
       name: 'Navegación de administración',
     })
 
-    await usuario.click(
-      within(navegacionAdministracion).getByRole('link', { name: 'Usuarios' }),
+    expect(
+      within(navegacionAdministracion).queryByRole('link', { name: 'Usuarios' }),
+    ).not.toBeInTheDocument()
+  })
+
+  test('la dirección /admin/usuarios muestra la página no encontrada', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/usuarios']}>
+        <App />
+      </MemoryRouter>,
     )
 
     expect(
-      screen.getByRole('heading', { name: 'Usuarios' }),
+      screen.getByRole('heading', { name: 'Página no encontrada' }),
     ).toBeInTheDocument()
   })
 

@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 
 const enlacesAdministracion = [
   { to: '/admin/productos', label: 'Productos' },
-  { to: '/admin/usuarios', label: 'Usuarios' },
   { to: '/', label: 'Ver tienda pública' },
 ]
 
