@@ -29,8 +29,8 @@ export function normalizarItemsCarrito(datos) {
     const cantidad = Math.trunc(Number(item.cantidad))
 
     if (
-      !producto ||
-      producto.stock < 1 ||
+      (!producto && !/^\d+$/.test(codigoProducto)) ||
+      (producto && producto.stock < 1) ||
       !Number.isFinite(cantidad) ||
       cantidad < 1
     ) return
@@ -40,7 +40,7 @@ export function normalizarItemsCarrito(datos) {
 
     cantidadesPorCodigo.set(
       codigoProducto,
-      Math.min(cantidadAcumulada, producto.stock),
+      producto ? Math.min(cantidadAcumulada, producto.stock) : cantidadAcumulada,
     )
   })
 

@@ -1,19 +1,38 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../components/ProductCard.jsx'
 import ProductFilters from '../components/ProductFilters.jsx'
 import { useCarrito } from '../context/CarritoContext.js'
 import { CATEGORIAS_PRODUCTO } from '../data/productos.js'
-import { buscarProductos } from '../services/productosService.js'
+import { listarProductosApi } from '../services/productosService.js'
 
 function CatalogoPage() {
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState('')
+  const [catalogo, setCatalogo] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState('')
   const { agregarProducto, error } = useCarrito()
 
+  useEffect(() => {
+    let activo = true
+    listarProductosApi().then((datos) => {
+      if (activo) setCatalogo(datos)
+    }).catch(() => {
+      if (activo) setErrorCarga('No pudimos cargar los productos. Inténtalo nuevamente más tarde.')
+    }).finally(() => {
+      if (activo) setCargando(false)
+    })
+    return () => { activo = false }
+  }, [])
+
   const productos = useMemo(
-    () => buscarProductos(busqueda, categoria),
-    [busqueda, categoria],
+    () => catalogo.filter((producto) => {
+      const texto = `${producto.nombre} ${producto.descripcion}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      const consulta = busqueda.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      return (!categoria || producto.categoria === categoria) && texto.includes(consulta)
+    }),
+    [catalogo, busqueda, categoria],
   )
 
   const limpiarFiltros = () => {
@@ -50,9 +69,11 @@ function CatalogoPage() {
         </Link>
       </div>
 
+      {cargando ? <p role="status">Cargando productos...</p> : null}
+      {errorCarga ? <p className="catalog-error" role="alert">{errorCarga}</p> : null}
       {error ? <p className="catalog-error" role="alert">{error}</p> : null}
 
-      {productos.length > 0 ? (
+      {!cargando && !errorCarga && productos.length > 0 ? (
         <section className="product-grid" aria-label="Listado de productos">
           {productos.map((producto) => (
             <ProductCard
@@ -79,7 +100,7 @@ function CatalogoPage() {
             />
           ))}
         </section>
-      ) : (
+      ) : !cargando && !errorCarga ? (
         <section className="empty-state" aria-labelledby="sin-resultados">
           <p className="eyebrow">Sin coincidencias</p>
           <h2 id="sin-resultados">No encontramos productos</h2>
@@ -88,7 +109,7 @@ function CatalogoPage() {
             Limpiar filtros
           </button>
         </section>
-      )}
+      ) : null}
     </main>
   )
 }
