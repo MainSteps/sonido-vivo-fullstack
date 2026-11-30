@@ -1,10 +1,25 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ARTICULOS } from '../data/contenido.js'
-import { listarProductos } from '../services/productosService.js'
+import { listarProductosApi } from '../services/productosService.js'
 import { formatearPrecio } from '../utils/formatoPrecio.js'
 
 function InicioPage() {
-  const productosDestacados = listarProductos().slice(0, 4)
+  const [productosDestacados, setProductosDestacados] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState('')
+
+  useEffect(() => {
+    let activo = true
+    listarProductosApi().then((datos) => {
+      if (activo) setProductosDestacados(datos.slice(0, 4))
+    }).catch(() => {
+      if (activo) setErrorCarga('No pudimos cargar los productos destacados. Inténtalo nuevamente más tarde.')
+    }).finally(() => {
+      if (activo) setCargando(false)
+    })
+    return () => { activo = false }
+  }, [])
 
   return (
     <main>
@@ -54,16 +69,20 @@ function InicioPage() {
           <Link to="/productos">Ver catálogo completo →</Link>
         </div>
 
-        {productosDestacados.length > 0 ? (
+        {cargando ? (
+          <p role="status">Cargando productos...</p>
+        ) : errorCarga ? (
+          <p role="alert">{errorCarga}</p>
+        ) : productosDestacados.length > 0 ? (
           <div className="card-grid featured-products">
             {productosDestacados.map((producto) => (
-              <article className="product-card" key={producto.codigo}>
+              <article className="product-card" key={producto.id}>
                 <img src={producto.imagen} alt="" />
                 <div>
                   <p className="eyebrow">{producto.categoria}</p>
                   <h3>{producto.nombre}</h3>
                   <p className="price">{formatearPrecio(producto.precio)}</p>
-                  <Link to={`/productos/${encodeURIComponent(producto.codigo)}`}>
+                  <Link to={`/productos/${producto.id}`}>
                     Ver producto
                   </Link>
                 </div>
