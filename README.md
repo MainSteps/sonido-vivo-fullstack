@@ -51,11 +51,10 @@ npm run preview
 | `/carrito` | Cantidades, subtotales, total y vaciado. |
 | `/registro` | Registro ficticio con validaciones. |
 | `/login` | Inicio de sesión simulado. |
-| `/contacto` | Formulario de contacto simulado. |
+| `/contacto` | Formulario de contacto que envía el mensaje al backend (`POST /api/v1/contacto`). |
 | `/nosotros` | Información académica del proyecto. |
 | `/blog` y `/blog/:id` | Artículos ficticios y sus detalles. |
 | `/admin/productos` | CRUD local de productos ficticios. |
-| `/admin/usuarios` | CRUD local de usuarios ficticios con validación y confirmación. |
 
 Las direcciones inexistentes presentan una página de error comprensible.
 
@@ -70,11 +69,9 @@ Las direcciones inexistentes presentan una página de error comprensible.
 - `src/**/*.test.*`: pruebas unitarias y de interacción con Vitest.
 - `docs`: ERS, evidencia de pruebas y cobertura.
 
-La persistencia usa `localStorage` con las claves `sonidoVivoProductos`,
-`sonidoVivoCarrito` y `sonidoVivoUsuarios`. Productos y carrito aplican normalización al restaurar sus datos. Usuarios
-recupera la semilla si falta la clave, el JSON no es válido o no contiene un
-arreglo; no valida la estructura de cada registro al leer. Los datos son locales
-a cada navegador y no se comparten entre equipos.
+La persistencia usa `localStorage` con las claves `sonidoVivoProductos` y
+`sonidoVivoCarrito`. Productos y carrito aplican normalización al restaurar sus
+datos. Los datos son locales a cada navegador y no se comparten entre equipos.
 
 ## Documentación de entrega
 

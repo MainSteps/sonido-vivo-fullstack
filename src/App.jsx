@@ -15,7 +15,6 @@ import NosotrosPage from './pages/NosotrosPage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import ProductoDetallePage from './pages/ProductoDetallePage.jsx'
 import RegistroPage from './pages/RegistroPage.jsx'
-import AdminUsuariosPage from './pages/AdminUsuariosPage.jsx'
 
 function App() {
   return (
@@ -39,8 +38,6 @@ function App() {
             <Route path="/blog/:id" element={<BlogDetallePage />} />
 
             <Route path="/admin/productos" element={<AdminProductosPage />} />
-
-            <Route path="/admin/usuarios" element={<AdminUsuariosPage />} />
 
             <Route
               path="*"
