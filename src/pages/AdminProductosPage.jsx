@@ -1,35 +1,47 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AdminNavigation from '../components/AdminNavigation.jsx'
 import { CATEGORIAS_PRODUCTO } from '../data/productos.js'
 import * as productosService from '../services/productosService.js'
 import { formatearPrecio } from '../utils/formatoPrecio.js'
 
 const FORMULARIO_VACIO = {
-  codigo: '',
   nombre: '',
   categoria: '',
   precio: '',
   stock: '',
-  imagen: '',
+  imagenUrl: '',
   descripcion: '',
 }
 
 function AdminProductosPage({ servicio = productosService }) {
-  const [productos, setProductos] = useState(() => servicio.listarProductos())
+  const [productos, setProductos] = useState([])
   const [formulario, setFormulario] = useState(FORMULARIO_VACIO)
-  const [codigoEnEdicion, setCodigoEnEdicion] = useState(null)
+  const [idEnEdicion, setIdEnEdicion] = useState(null)
   const [errores, setErrores] = useState({})
   const [mensaje, setMensaje] = useState(null)
+  const [cargando, setCargando] = useState(true)
 
-  const estaEditando = codigoEnEdicion !== null
+  const estaEditando = idEnEdicion !== null
 
-  function actualizarListado() {
-    setProductos(servicio.listarProductos())
+  useEffect(() => {
+    let activo = true
+    servicio.listarProductosApi().then((datos) => {
+      if (activo) setProductos(datos)
+    }).catch(() => {
+      if (activo) setMensaje({ tipo: 'error', texto: 'No pudimos cargar los productos.' })
+    }).finally(() => {
+      if (activo) setCargando(false)
+    })
+    return () => { activo = false }
+  }, [servicio])
+
+  async function actualizarListado() {
+    setProductos(await servicio.listarProductosApi())
   }
 
   function limpiarFormulario() {
     setFormulario(FORMULARIO_VACIO)
-    setCodigoEnEdicion(null)
+    setIdEnEdicion(null)
     setErrores({})
   }
 
@@ -40,38 +52,36 @@ function AdminProductosPage({ servicio = productosService }) {
     setMensaje(null)
   }
 
-  function guardarProducto(event) {
+  async function guardarProducto(event) {
     event.preventDefault()
-
-    const resultado = estaEditando
-      ? servicio.actualizarProducto(codigoEnEdicion, formulario)
-      : servicio.crearProducto(formulario)
-
-    if (!resultado.ok) {
-      setErrores(resultado.error.errores ?? {})
-      setMensaje({ tipo: 'error', texto: resultado.error.mensaje })
+    const nuevosErrores = {}
+    if (!formulario.nombre.trim()) nuevosErrores.nombre = 'El nombre es obligatorio.'
+    if (formulario.precio === '' || Number(formulario.precio) < 0) nuevosErrores.precio = 'Ingresa un precio válido.'
+    if (formulario.stock === '' || !Number.isInteger(Number(formulario.stock)) || Number(formulario.stock) < 0) nuevosErrores.stock = 'Ingresa un stock válido.'
+    if (Object.keys(nuevosErrores).length) {
+      setErrores(nuevosErrores)
+      setMensaje({ tipo: 'error', texto: 'Revisa los datos ingresados.' })
       return
     }
-
-    actualizarListado()
-    limpiarFormulario()
-    setMensaje({
-      tipo: 'exito',
-      texto: estaEditando
-        ? 'Producto actualizado correctamente.'
-        : 'Producto creado correctamente.',
-    })
+    try {
+      if (estaEditando) await servicio.actualizarProductoApi(idEnEdicion, formulario)
+      else await servicio.crearProductoApi(formulario)
+      await actualizarListado()
+      limpiarFormulario()
+      setMensaje({ tipo: 'exito', texto: estaEditando ? 'Producto actualizado correctamente.' : 'Producto creado correctamente.' })
+    } catch (fallo) {
+      setMensaje({ tipo: 'error', texto: fallo.response?.status === 401 ? 'Inicia sesión para administrar productos.' : 'No pudimos guardar el producto.' })
+    }
   }
 
   function comenzarEdicion(producto) {
-    setCodigoEnEdicion(producto.codigo)
+    setIdEnEdicion(producto.id)
     setFormulario({
-      codigo: producto.codigo,
       nombre: producto.nombre,
       categoria: producto.categoria,
       precio: String(producto.precio),
       stock: String(producto.stock),
-      imagen: producto.imagen,
+      imagenUrl: producto.imagen,
       descripcion: producto.descripcion,
     })
     setErrores({})
@@ -83,21 +93,20 @@ function AdminProductosPage({ servicio = productosService }) {
     setMensaje(null)
   }
 
-  function confirmarEliminacion(producto) {
+  async function confirmarEliminacion(producto) {
     const confirmado = globalThis.confirm(
       `¿Eliminar ${producto.nombre} del catálogo?`,
     )
     if (!confirmado) return
 
-    const resultado = servicio.eliminarProducto(producto.codigo)
-    if (!resultado.ok) {
-      setMensaje({ tipo: 'error', texto: resultado.error.mensaje })
-      return
+    try {
+      await servicio.eliminarProductoApi(producto.id)
+      if (idEnEdicion === producto.id) limpiarFormulario()
+      await actualizarListado()
+      setMensaje({ tipo: 'exito', texto: 'Producto eliminado correctamente.' })
+    } catch (fallo) {
+      setMensaje({ tipo: 'error', texto: fallo.response?.status === 401 ? 'Inicia sesión para administrar productos.' : 'No pudimos eliminar el producto.' })
     }
-
-    if (codigoEnEdicion === producto.codigo) limpiarFormulario()
-    actualizarListado()
-    setMensaje({ tipo: 'exito', texto: 'Producto eliminado correctamente.' })
   }
 
   return (
@@ -106,11 +115,10 @@ function AdminProductosPage({ servicio = productosService }) {
 
       <header className="admin-products-header">
         <div>
-          <p className="eyebrow">Administración local</p>
+          <p className="eyebrow">Administración</p>
           <h1>Productos</h1>
           <p>
-            Crea, consulta, edita y elimina productos ficticios. Los cambios se
-            guardan en este navegador y se reflejan en el catálogo público.
+            Crea, consulta, edita y elimina productos del catálogo.
           </p>
         </div>
         <span className="admin-products-count">
@@ -126,6 +134,7 @@ function AdminProductosPage({ servicio = productosService }) {
           {mensaje.texto}
         </p>
       ) : null}
+      {cargando ? <p role="status">Cargando productos...</p> : null}
 
       <div className="admin-products-layout">
         <section className="admin-form-panel" aria-labelledby="titulo-formulario-producto">
@@ -135,17 +144,6 @@ function AdminProductosPage({ servicio = productosService }) {
           </h2>
 
           <form className="admin-product-form" noValidate onSubmit={guardarProducto}>
-            <Campo
-              ayuda={estaEditando ? 'El código identifica al producto y no puede cambiarse durante la edición.' : undefined}
-              disabled={estaEditando}
-              error={errores.codigo}
-              id="producto-codigo"
-              label="Código"
-              name="codigo"
-              onChange={cambiarCampo}
-              placeholder="SV-GUI-007"
-              value={formulario.codigo}
-            />
             <Campo
               error={errores.nombre}
               id="producto-nombre"
@@ -202,11 +200,11 @@ function AdminProductosPage({ servicio = productosService }) {
 
             <Campo
               id="producto-imagen"
-              label="Ruta de imagen"
-              name="imagen"
+              label="URL de imagen"
+              name="imagenUrl"
               onChange={cambiarCampo}
               placeholder="/images/producto-guitarra.svg"
-              value={formulario.imagen}
+              value={formulario.imagenUrl}
             />
 
             <div className="field">
@@ -246,7 +244,7 @@ function AdminProductosPage({ servicio = productosService }) {
             </div>
           </div>
 
-          {productos.length === 0 ? (
+          {!cargando && productos.length === 0 ? (
             <div className="admin-empty-state">
               <h3>No hay productos registrados</h3>
               <p>Utiliza el formulario para crear el primer producto.</p>
@@ -265,10 +263,10 @@ function AdminProductosPage({ servicio = productosService }) {
                 </thead>
                 <tbody>
                   {productos.map((producto) => (
-                    <tr key={producto.codigo}>
+                    <tr key={producto.id}>
                       <td>
                         <strong>{producto.nombre}</strong>
-                        <span>{producto.codigo}</span>
+                        <span>ID {producto.id}</span>
                       </td>
                       <td>{producto.categoria}</td>
                       <td>{formatearPrecio(producto.precio)}</td>
