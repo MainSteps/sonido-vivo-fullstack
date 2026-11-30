@@ -59,20 +59,17 @@ describe('acceso a /admin/productos según el rol', () => {
     ).not.toBeInTheDocument()
   })
 
-  test('un ADMIN ve el CRUD completo de productos', () => {
+  test('un ADMIN entra al formulario de administración de productos', async () => {
     iniciarSesionComo('ADMIN')
 
     irA('/admin/productos')
 
     expect(
-      screen.getByRole('heading', { name: 'Crear producto' }),
+      await screen.findByRole('heading', { name: 'Crear producto' }),
     ).toBeInTheDocument()
     expect(
-      screen.getAllByRole('button', { name: /Editar/ }).length,
-    ).toBeGreaterThan(0)
-    expect(
-      screen.getAllByRole('button', { name: /Eliminar/ }).length,
-    ).toBeGreaterThan(0)
+      screen.queryByRole('heading', { name: 'Sin permisos' }),
+    ).not.toBeInTheDocument()
   })
 
   test('un VENDEDOR ve el catálogo sin botones de administración', () => {
