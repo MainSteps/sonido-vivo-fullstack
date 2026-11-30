@@ -35,6 +35,31 @@ export async function obtenerProductoApi(id) {
   return producto
 }
 
+function datosParaApi(datos) {
+  return {
+    nombre: datos.nombre.trim(),
+    descripcion: datos.descripcion.trim(),
+    categoria: datos.categoria,
+    precio: Number(datos.precio),
+    stock: Number(datos.stock),
+    imagenUrl: datos.imagenUrl.trim(),
+  }
+}
+
+export async function crearProductoApi(datos) {
+  const { data } = await api.post('/productos', datosParaApi(datos))
+  return adaptarProducto(data)
+}
+
+export async function actualizarProductoApi(id, datos) {
+  const { data } = await api.put(`/productos/${encodeURIComponent(id)}`, datosParaApi(datos))
+  return adaptarProducto(data)
+}
+
+export async function eliminarProductoApi(id) {
+  await api.delete(`/productos/${encodeURIComponent(id)}`)
+}
+
 export const CLAVE_PRODUCTOS = 'sonidoVivoProductos'
 
 const MENSAJES_ERROR = {
