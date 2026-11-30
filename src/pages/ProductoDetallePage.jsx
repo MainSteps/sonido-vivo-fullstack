@@ -1,12 +1,35 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useCarrito } from '../context/CarritoContext.js'
-import { obtenerProductoPorCodigo } from '../services/productosService.js'
+import { obtenerProductoApi } from '../services/productosService.js'
 import { formatearPrecio } from '../utils/formatoPrecio.js'
 
 function ProductoDetallePage() {
   const { id } = useParams()
   const { agregarProducto, error } = useCarrito()
-  const producto = obtenerProductoPorCodigo(id)
+  const [producto, setProducto] = useState(null)
+  const [cargando, setCargando] = useState(true)
+  const [errorCarga, setErrorCarga] = useState('')
+
+  useEffect(() => {
+    let activo = true
+    obtenerProductoApi(id).then((datos) => {
+      if (activo) setProducto(datos)
+    }).catch((fallo) => {
+      if (activo) setErrorCarga(fallo.response?.status === 404
+        ? 'El producto no existe.'
+        : 'No pudimos cargar el producto. Inténtalo nuevamente más tarde.')
+    }).finally(() => {
+      if (activo) setCargando(false)
+    })
+    return () => { activo = false }
+  }, [id])
+
+  if (cargando) return <main className="detail-page"><p role="status">Cargando producto...</p></main>
+
+  if (errorCarga && errorCarga !== 'El producto no existe.') {
+    return <main className="detail-page"><p role="alert">{errorCarga}</p><Link to="/productos">Volver al catálogo</Link></main>
+  }
 
   if (!producto) {
     return (

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { obtenerProductoPorCodigo } from '../services/productosService.js'
+import { useEffect, useState } from 'react'
+import { listarProductosApi, obtenerProductoPorCodigo } from '../services/productosService.js'
 import {
   agregarItemCarrito,
   cambiarCantidadItem,
@@ -12,14 +12,20 @@ import { CarritoContext } from './CarritoContext.js'
 export function CarritoProvider({ children }) {
   const [items, setItems] = useState(leerCarrito)
   const [error, setError] = useState('')
+  const [, setCatalogoVersion] = useState(0)
+
+  useEffect(() => {
+    const actualizar = () => setCatalogoVersion((version) => version + 1)
+    globalThis.addEventListener('productos:actualizados', actualizar)
+    listarProductosApi().catch(() => {})
+    return () => globalThis.removeEventListener('productos:actualizados', actualizar)
+  }, [])
 
   useEffect(() => {
     guardarCarrito(items)
   }, [items])
 
-  const productos = useMemo(
-    () =>
-      items
+  const productos = items
         .map((item) => {
           const producto = obtenerProductoPorCodigo(item.codigoProducto)
 
@@ -31,9 +37,7 @@ export function CarritoProvider({ children }) {
             subtotal: producto.precio * item.cantidad,
           }
         })
-        .filter(Boolean),
-    [items],
-  )
+        .filter(Boolean)
 
   const total = productos.reduce(
     (acumulado, producto) => acumulado + producto.subtotal,

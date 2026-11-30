@@ -1,13 +1,20 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 import { guardarSesion } from './services/sesionService.js'
+import api from './services/api.js'
+import { PRODUCTOS_INICIALES } from './data/productos.js'
 
 describe('Rutas de la aplicación', () => {
   beforeEach(() => {
     localStorage.clear()
+    vi.spyOn(api, 'get').mockResolvedValue({ data: {
+      content: PRODUCTOS_INICIALES.map((producto, indice) => ({
+        ...producto, id: indice + 1, imagenUrl: producto.imagen,
+      })),
+    } })
   })
 
   test('muestra la página de inicio', () => {
@@ -166,8 +173,7 @@ describe('Rutas de la aplicación', () => {
       </MemoryRouter>,
     )
 
-    const guitarra = screen
-      .getByRole('heading', { name: 'Guitarra eléctrica Aurora' })
+    const guitarra = (await screen.findByRole('heading', { name: 'Guitarra eléctrica Aurora' }))
       .closest('article')
 
     await usuario.click(
@@ -192,8 +198,7 @@ describe('Rutas de la aplicación', () => {
       </MemoryRouter>,
     )
 
-    const guitarra = screen
-      .getByRole('heading', { name: 'Guitarra eléctrica Aurora' })
+    const guitarra = (await screen.findByRole('heading', { name: 'Guitarra eléctrica Aurora' }))
       .closest('article')
 
     await usuario.click(

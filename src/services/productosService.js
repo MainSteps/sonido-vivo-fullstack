@@ -2,6 +2,38 @@ import {
   CATEGORIAS_PRODUCTO,
   PRODUCTOS_INICIALES,
 } from '../data/productos.js'
+import api from './api.js'
+
+const productosApi = new Map()
+
+function adaptarProducto(datos) {
+  return {
+    id: datos.id,
+    codigo: String(datos.id),
+    nombre: datos.nombre,
+    descripcion: datos.descripcion ?? '',
+    categoria: datos.categoria ?? '',
+    precio: Number(datos.precio),
+    stock: Number(datos.stock),
+    imagen: datos.imagenUrl ?? '',
+  }
+}
+
+export async function listarProductosApi() {
+  const { data } = await api.get('/productos', { params: { size: 100 } })
+  const productos = (Array.isArray(data) ? data : data.content ?? []).map(adaptarProducto)
+  productosApi.clear()
+  productos.forEach((producto) => productosApi.set(producto.codigo, producto))
+  globalThis.dispatchEvent?.(new Event('productos:actualizados'))
+  return productos
+}
+
+export async function obtenerProductoApi(id) {
+  const { data } = await api.get(`/productos/${encodeURIComponent(id)}`)
+  const producto = adaptarProducto(data)
+  productosApi.set(producto.codigo, producto)
+  return producto
+}
 
 export const CLAVE_PRODUCTOS = 'sonidoVivoProductos'
 
@@ -170,6 +202,7 @@ export function buscarProductos(consulta = '', categoria = '') {
 }
 
 export function obtenerProductoPorCodigo(codigo) {
+  if (productosApi.has(String(codigo))) return productosApi.get(String(codigo))
   const codigoNormalizado = normalizarCodigo(codigo)
   return (
     leerProductos().find(
