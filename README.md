@@ -1,109 +1,129 @@
-# Sonido Vivo – Frontend EP3 (DSY1104)
+# Sonido Vivo – Frontend (EP3, DSY1104)
 
-Backend: https://github.com/MainSteps/sonido-vivo-backend
+Frontend React + Vite de Sonido Vivo, tienda de instrumentos y audio. Corresponde a la Evaluación Parcial 3 de DSY1104 Desarrollo Full Stack II (Duoc UC, 2026-2): el frontend se integra con el backend por API REST, usa JWT para la sesión y restringe páginas y menú según el rol.
 
----
-
-# Sonido Vivo React
-
-Aplicación académica de comercio musical ficticio construida con React y Vite.
-Permite recorrer un catálogo, consultar productos, usar un carrito persistente,
-completar formularios simulados y administrar productos y usuarios locales. No procesa pagos,
-no utiliza datos personales reales y no se conecta a un backend.
+- Backend: [MainSteps/sonido-vivo-backend](https://github.com/MainSteps/sonido-vivo-backend) (Spring Boot, Swagger y colección Postman en `postman/`).
 
 ## Equipo
 
-- Diego: navegación, contenido institucional, formularios y usuarios.
-- Matías: datos, catálogo, detalle y administración de productos.
-- Michel: carrito, persistencia e integración de compra simulada.
+- Diego: sesión con JWT, rutas y menú por rol, contacto contra la API.
+- Matías: catálogo, detalle y administración de productos contra la API.
+- Michel: checkout y órdenes.
 
 ## Requisitos
 
-- Node.js que cumpla los motores de las dependencias bloqueadas en `package-lock.json`.
-  Para reproducir esta revisión, usar Node.js 24.19.0. `jsdom` bloqueado exige
-  `^22.22.2 || ^24.15.0 || >=26.0.0`; Node.js 20 no basta para la suite completa.
+- Node.js 24 (el `jsdom` bloqueado exige `^22.22.2 || ^24.15.0 || >=26.0.0`).
 - npm incluido con Node.js.
+- El backend corriendo en local (ver su README). En perfil `dev` queda en `http://localhost:8080`.
 
-## Ejecución
+## Cómo ejecutarlo
 
-```bash
-npm ci
-npm run dev
+1. Levanta el backend:
+
+   ```bash
+   git clone https://github.com/MainSteps/sonido-vivo-backend.git
+   cd sonido-vivo-backend
+   ./mvnw spring-boot:run
+   ```
+
+2. En otra terminal, clona y prepara el frontend:
+
+   ```bash
+   git clone https://github.com/MainSteps/sonido-vivo-fullstack.git
+   cd sonido-vivo-fullstack
+   npm ci
+   cp .env.example .env
+   ```
+
+   En Windows, copia `.env.example` como `.env`.
+
+3. Arranca Vite:
+
+   ```bash
+   npm run dev
+   ```
+
+   La aplicación queda en `http://localhost:5173`, que es el origen que el backend permite por CORS en `dev`.
+
+### Variable de entorno
+
+| Variable | Valor en local | Uso |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:8080/api/v1` | URL base de la API. Incluye el prefijo versionado `/api/v1`. |
+
+Está en `.env.example`. Si no se define, `api.js` usa ese mismo valor.
+
+### Usuario de prueba (solo desarrollo)
+
+| Rol | Email | Contraseña |
+| --- | --- | --- |
+| `ADMIN` | `admin@sonidovivo.cl` | `Admin123!` |
+
+Lo crea el backend al arrancar en perfil `dev`. Para probar como `CLIENTE`, crea una cuenta en `/registro`: todo registro nuevo queda como `CLIENTE`.
+
+## Flujo de datos
+
+```text
+Página React → service (authService, productosService, contactoService)
+            → api.js (axios con baseURL = VITE_API_URL)
+            → backend /api/v1 → respuesta JSON → estado de la página
 ```
 
-Vite mostrará la dirección local de la aplicación. Para comprobar el proyecto:
+- **`src/services/api.js`**: un solo cliente axios para toda la app.
+  - Interceptor de petición: si hay sesión, agrega `Authorization: Bearer <token>`.
+  - Interceptor de respuesta: si la API responde `401` y había sesión, borra la sesión y lleva a `/login`.
+- **Sesión** (`src/services/sesionService.js` y `src/context/AuthProvider.jsx`):
+  - Al iniciar sesión, `POST /auth/login` devuelve `token`, `usuario` (con su `rol`) y `expiraEn`.
+  - Se guarda en `localStorage` con la clave `sonidoVivoSesion`, así la sesión sobrevive a una recarga.
+  - Al cargar la app se lee la sesión y se descarta si `expiraEn` ya pasó.
+  - "Cerrar sesión" borra la clave y vuelve a `/login`.
+- **Páginas conectadas a la API**:
 
-```bash
-npm run lint
-npm run test:run
-npm run test:coverage
-npm run build
-npm run preview
-```
-
-## Rutas
-
-| Ruta | Función |
+| Página | Llamada |
 | --- | --- |
-| `/` | Inicio y contenido destacado. |
-| `/productos` | Catálogo, búsqueda y filtro por categoría. |
-| `/productos/:id` | Detalle de producto y agregado al carrito. |
-| `/carrito` | Cantidades, subtotales, total y vaciado. |
-| `/registro` | Registro ficticio con validaciones. |
-| `/login` | Inicio de sesión simulado. |
-| `/contacto` | Formulario de contacto que envía el mensaje al backend (`POST /api/v1/contacto`). |
-| `/nosotros` | Información académica del proyecto. |
-| `/blog` y `/blog/:id` | Artículos ficticios y sus detalles. |
-| `/admin/productos` | CRUD local de productos ficticios. |
+| Inicio (destacados) | `GET /productos` |
+| Catálogo `/productos` | `GET /productos` |
+| Detalle `/productos/:id` | `GET /productos/{id}` |
+| Iniciar sesión `/login` | `POST /auth/login` |
+| Registro `/registro` | `POST /auth/registro` |
+| Contacto `/contacto` | `POST /contacto` |
+| Administración `/admin/productos` | `GET`, `POST`, `PUT` y `DELETE /productos` (ADMIN) |
 
-Las direcciones inexistentes presentan una página de error comprensible.
+El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`) y toma precio y stock de los productos que entregó la API. El checkout contra la API (órdenes) está pendiente en las issues #5 y #6.
+
+## Rutas y permisos
+
+| Ruta | Acceso |
+| --- | --- |
+| `/`, `/productos`, `/productos/:id`, `/carrito`, `/contacto`, `/nosotros`, `/blog` | Público |
+| `/login`, `/registro` | Público (en el menú solo para quien no tiene sesión) |
+| `/admin/productos` | Solo `ADMIN` |
+| `/sin-permisos` | Página que ve un usuario con sesión pero sin el rol requerido |
+
+- **`RutaProtegida`** (`src/components/RutaProtegida.jsx`) envuelve una página y recibe los roles permitidos. Sin sesión redirige a `/login`; con un rol no permitido redirige a `/sin-permisos`.
+- **Menú por rol** (`src/components/SiteHeader.jsx`): "Administración" solo lo ve `ADMIN`; "Iniciar sesión" y "Registrarse" solo los invitados.
+- Esto es la capa de interfaz. La seguridad real está en el backend: aunque alguien cambie su rol en `localStorage`, la API revisa el JWT y responde `403` a las escrituras que no le corresponden.
 
 ## Arquitectura
 
 - `src/pages`: pantallas asociadas a las rutas.
-- `src/components`: piezas reutilizables de interfaz.
-- `src/context`: estado compartido del carrito.
-- `src/services`: reglas de negocio y persistencia local.
-- `src/data`: contenido ficticio y catálogos iniciales.
-- `src/utils`: validaciones y formato reutilizable.
-- `src/**/*.test.*`: pruebas unitarias y de interacción con Vitest.
-- `docs`: ERS, evidencia de pruebas y cobertura.
+- `src/components`: piezas reutilizables (`SiteHeader`, `RutaProtegida`, `ProductCard`).
+- `src/context`: estado compartido de sesión (`AuthProvider`) y carrito (`CarritoProvider`).
+- `src/services`: cliente axios, llamadas a la API y persistencia local.
+- `src/data`: contenido del sitio y categorías.
+- `src/utils`: validaciones y formato.
 
-La persistencia usa `localStorage` con las claves `sonidoVivoProductos` y
-`sonidoVivoCarrito`. Productos y carrito aplican normalización al restaurar sus
-datos. Los datos son locales a cada navegador y no se comparten entre equipos.
+## Pruebas
 
-## Documentación de entrega
+Vitest y Testing Library, con la API simulada (`vi.spyOn(api, ...)`), así que no necesitan el backend encendido.
 
-- [ERS V2](docs/ERS_V2.md)
-- [Informe de pruebas y cobertura](docs/COBERTURA_PRUEBAS.md)
-- [Pruebas de navegación y formularios](docs/pruebas-navegacion-formularios.md)
-- [Pruebas de productos y catálogo](docs/pruebas-productos-catalogo.md)
-- [Pruebas del carrito](docs/pruebas-carrito.md)
-- [Verificación local y estado de entrega](docs/VERIFICACION_ENTREGA.md)
-- [QA desde copia limpia y despliegue público](docs/qa-15/README.md)
-- [Resumen de entrega final](docs/ENTREGA_FINAL.md)
+```bash
+npm run test:run
+npm run test:coverage
+npm run lint
+npm run build
+```
 
-## Estado de la evidencia
+## Documentación de la EP2
 
-La candidata final de la issue #16 se verificó el 19 de octubre de 2026 sobre
-la base `b45b2dd78e82559b2f3b0ee0c840cb16c70d4a57` y la corrección final de
-navegación administrativa y fidelidad de contenido. La ejecución obtuvo 13
-archivos y 66 pruebas aprobadas, 78,97 % de sentencias, 71,10 % de ramas,
-93,14 % de funciones y 80,21 % de líneas. Instalación limpia, lint, suite,
-cobertura, build y auditoría de dependencias fueron comprobados; `npm audit`
-informó 0 vulnerabilidades.
-
-La aplicación está publicada en [sonido-vivo-react.vercel.app](https://sonido-vivo-react.vercel.app).
-La verificación pública de rutas, recargas e interacciones está documentada en
-`docs/qa-15/README.md`. El SHA definitivo, la comprobación del redeploy y el
-checksum del ZIP generado desde ese mismo SHA se registran en la issue #16
-después de fusionar la corrección final. La revisión local de cinco pantallas a
-360, 768 y 1280 px se documenta en
-`docs/VERIFICACION_ENTREGA.md`, con capturas.
-
-## Límites del sistema
-
-Sonido Vivo es una simulación académica. No hay autenticación real, servidor,
-base de datos, pasarela de pago, despacho ni tratamiento de datos personales.
-Las credenciales, compras, mensajes, productos y usuarios son ficticios.
+Los informes de la entrega anterior (frontend sin backend) siguen en `docs/`: [ERS V2](docs/ERS_V2.md), [cobertura](docs/COBERTURA_PRUEBAS.md) y [entrega final EP2](docs/ENTREGA_FINAL.md).
