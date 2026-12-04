@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -7,7 +7,14 @@ import {
   useCarrito,
 } from '../context/CarritoContext.js'
 import { CarritoProvider } from '../context/CarritoProvider.jsx'
+import { AuthProvider } from '../context/AuthProvider.jsx'
 import { CLAVE_CARRITO } from '../services/carritoService.js'
+import { crearOrden } from '../services/ordenesService.js'
+import { guardarSesion } from '../services/sesionService.js'
+
+vi.mock('../services/ordenesService.js', () => ({
+  crearOrden: vi.fn(),
+}))
 
 function ControlesPrueba() {
   const { agregarProducto } = useCarrito()
@@ -39,10 +46,12 @@ function ControlesPrueba() {
 function renderizarCarrito() {
   return render(
     <MemoryRouter>
-      <CarritoProvider>
-        <ControlesPrueba />
-        <CarritoPage />
-      </CarritoProvider>
+      <AuthProvider>
+        <CarritoProvider>
+          <ControlesPrueba />
+          <CarritoPage />
+        </CarritoProvider>
+      </AuthProvider>
     </MemoryRouter>,
   )
 }
@@ -50,6 +59,7 @@ function renderizarCarrito() {
 describe('Carrito', () => {
   beforeEach(() => {
     localStorage.clear()
+    vi.clearAllMocks()
   })
 
   test('agrega el mismo producto sin duplicar filas y actualiza el total', async () => {
@@ -198,5 +208,44 @@ describe('Carrito', () => {
     expect(
       screen.getByRole('heading', { name: 'El carrito está vacío' }),
     ).toBeInTheDocument()
+  })
+
+  test('un cliente confirma la compra y el carrito se vacía', async () => {
+    guardarSesion({
+      token: 'token-cliente',
+      usuario: { id: 3, nombre: 'Michel', email: 'michel@test.com', rol: 'CLIENTE' },
+      expiraEn: new Date(Date.now() + 3600000).toISOString(),
+    })
+    crearOrden.mockResolvedValue({ id: 12, total: 329990 })
+    const usuario = userEvent.setup()
+    renderizarCarrito()
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar guitarra' }))
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByRole('heading', { name: 'Compra confirmada' }))
+      .toBeInTheDocument()
+    expect(screen.getByText(/orden #12/i)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'El carrito está vacío' }))
+      .toBeInTheDocument()
+  })
+
+  test('un error de stock conserva los productos del carrito', async () => {
+    guardarSesion({
+      token: 'token-cliente',
+      usuario: { id: 3, nombre: 'Michel', email: 'michel@test.com', rol: 'CLIENTE' },
+      expiraEn: new Date(Date.now() + 3600000).toISOString(),
+    })
+    crearOrden.mockRejectedValue({
+      response: { status: 409, data: { message: 'Stock insuficiente. Disponible: 0' } },
+    })
+    const usuario = userEvent.setup()
+    renderizarCarrito()
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar guitarra' }))
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar compra' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Stock insuficiente')
+    expect(screen.getByLabelText('Cantidad de Guitarra eléctrica Aurora')).toHaveValue(1)
   })
 })

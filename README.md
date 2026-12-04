@@ -87,9 +87,11 @@ Página React → service (authService, productosService, contactoService)
 | Iniciar sesión `/login` | `POST /auth/login` |
 | Registro `/registro` | `POST /auth/registro` |
 | Contacto `/contacto` | `POST /contacto` |
+| Checkout `/carrito` | `POST /ordenes` (CLIENTE) |
+| Mis órdenes `/mis-ordenes` | `GET /ordenes/mias` (CLIENTE) |
 | Administración `/admin/productos` | `GET`, `POST`, `PUT` y `DELETE /productos` (ADMIN) |
 
-El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`) y toma precio y stock de los productos que entregó la API. El checkout contra la API (órdenes) está pendiente en las issues #5 y #6.
+El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`) y toma precio y stock de los productos que entregó la API. Al confirmar, el frontend envía únicamente producto y cantidad; el backend vuelve a validar stock, calcula el total y registra la orden. El carrito se vacía solo cuando la API confirma la compra.
 
 ## Rutas y permisos
 
@@ -97,6 +99,7 @@ El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`)
 | --- | --- |
 | `/`, `/productos`, `/productos/:id`, `/carrito`, `/contacto`, `/nosotros`, `/blog` | Público |
 | `/login`, `/registro` | Público (en el menú solo para quien no tiene sesión) |
+| `/mis-ordenes` | Solo `CLIENTE` |
 | `/admin/productos` | Solo `ADMIN` |
 | `/sin-permisos` | Página que ve un usuario con sesión pero sin el rol requerido |
 

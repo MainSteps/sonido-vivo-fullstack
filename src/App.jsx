@@ -12,6 +12,7 @@ import CatalogoPage from './pages/CatalogoPage.jsx'
 import ContactoPage from './pages/ContactoPage.jsx'
 import InicioPage from './pages/InicioPage.jsx'
 import InicioSesionPage from './pages/InicioSesionPage.jsx'
+import MisOrdenesPage from './pages/MisOrdenesPage.jsx'
 import NosotrosPage from './pages/NosotrosPage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import ProductoDetallePage from './pages/ProductoDetallePage.jsx'
@@ -33,6 +34,14 @@ function App() {
             <Route path="/registro" element={<RegistroPage />} />
             <Route path="/login" element={<InicioSesionPage />} />
             <Route path="/contacto" element={<ContactoPage />} />
+            <Route
+              path="/mis-ordenes"
+              element={
+                <RutaProtegida roles={['CLIENTE']}>
+                  <MisOrdenesPage />
+                </RutaProtegida>
+              }
+            />
 
             <Route path="/nosotros" element={<NosotrosPage />} />
 
