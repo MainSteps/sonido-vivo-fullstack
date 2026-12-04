@@ -92,4 +92,24 @@ describe('acceso a /admin/productos según el rol', () => {
       screen.getByRole('heading', { name: 'Sin permisos' }),
     ).toBeInTheDocument()
   })
+
+  test('un CLIENTE no puede abrir la lista administrativa de órdenes', () => {
+    iniciarSesionComo('CLIENTE')
+
+    irA('/admin/ordenes')
+
+    expect(screen.getByRole('heading', { name: 'Sin permisos' }))
+      .toBeInTheDocument()
+  })
+
+  test('un VENDEDOR puede abrir la lista de órdenes de solo lectura', () => {
+    iniciarSesionComo('VENDEDOR')
+
+    irA('/admin/ordenes')
+
+    expect(screen.getByRole('heading', { name: 'Órdenes de clientes' }))
+      .toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Eliminar|Editar/ }))
+      .not.toBeInTheDocument()
+  })
 })

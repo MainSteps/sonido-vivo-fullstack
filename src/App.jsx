@@ -12,7 +12,10 @@ import CatalogoPage from './pages/CatalogoPage.jsx'
 import ContactoPage from './pages/ContactoPage.jsx'
 import InicioPage from './pages/InicioPage.jsx'
 import InicioSesionPage from './pages/InicioSesionPage.jsx'
+import MisOrdenesPage from './pages/MisOrdenesPage.jsx'
 import NosotrosPage from './pages/NosotrosPage.jsx'
+import OrdenDetallePage from './pages/OrdenDetallePage.jsx'
+import OrdenesPage from './pages/OrdenesPage.jsx'
 import PlaceholderPage from './pages/PlaceholderPage.jsx'
 import ProductoDetallePage from './pages/ProductoDetallePage.jsx'
 import RegistroPage from './pages/RegistroPage.jsx'
@@ -33,6 +36,14 @@ function App() {
             <Route path="/registro" element={<RegistroPage />} />
             <Route path="/login" element={<InicioSesionPage />} />
             <Route path="/contacto" element={<ContactoPage />} />
+            <Route
+              path="/mis-ordenes"
+              element={
+                <RutaProtegida roles={['CLIENTE']}>
+                  <MisOrdenesPage />
+                </RutaProtegida>
+              }
+            />
 
             <Route path="/nosotros" element={<NosotrosPage />} />
 
@@ -44,6 +55,22 @@ function App() {
               element={
                 <RutaProtegida roles={['ADMIN']}>
                   <AdminProductosPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/admin/ordenes"
+              element={
+                <RutaProtegida roles={['ADMIN', 'VENDEDOR']}>
+                  <OrdenesPage />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/admin/ordenes/:id"
+              element={
+                <RutaProtegida roles={['ADMIN', 'VENDEDOR']}>
+                  <OrdenDetallePage />
                 </RutaProtegida>
               }
             />

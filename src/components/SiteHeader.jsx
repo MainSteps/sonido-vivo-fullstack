@@ -11,6 +11,8 @@ const enlaces = [
   { to: '/contacto', label: 'Contacto' },
   { to: '/login', label: 'Iniciar sesión', soloInvitado: true },
   { to: '/registro', label: 'Registrarse', soloInvitado: true },
+  { to: '/mis-ordenes', label: 'Mis órdenes', roles: ['CLIENTE'] },
+  { to: '/admin/ordenes', label: 'Órdenes', roles: ['ADMIN', 'VENDEDOR'] },
   { to: '/admin/productos', label: 'Administración', roles: ['ADMIN'] },
 ]
 
