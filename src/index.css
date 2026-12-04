@@ -963,6 +963,59 @@ p {
   justify-items: center;
 }
 
+.confirmacion-orden {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border: 1px solid #397b58;
+  border-radius: 1rem;
+  background: rgba(57, 123, 88, 0.16);
+}
+
+.confirmacion-orden .button {
+  color: #fff;
+  background: var(--accent);
+}
+
+.ordenes-lista {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.orden-card {
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+
+.orden-card > header,
+.orden-card li,
+.orden-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.orden-card > header {
+  align-items: start;
+  border-bottom: 1px solid var(--border);
+}
+
+.orden-card ul {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  list-style: none;
+}
+
+.orden-total {
+  margin-bottom: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  color: #fff;
+  font-size: 1.15rem;
+}
+
 .productos-lista {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

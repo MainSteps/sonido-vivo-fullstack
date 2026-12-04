@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.js'
 import { useCarrito } from '../context/CarritoContext.js'
+import { crearOrden } from '../services/ordenesService.js'
 import { formatearPrecio } from '../utils/formatoPrecio.js'
+import { mensajeDeError } from '../utils/mensajeError.js'
 
 function CampoCantidad({ producto, cambiarCantidad }) {
   const [cantidad, setCantidad] = useState(String(producto.cantidad))
@@ -41,7 +44,9 @@ function CampoCantidad({ producto, cambiarCantidad }) {
 }
 
 function CarritoPage() {
+  const { usuario, estaLogueado } = useAuth()
   const {
+    items,
     productos,
     total,
     error,
@@ -49,10 +54,28 @@ function CarritoPage() {
     eliminarProducto,
     vaciarCarrito,
   } = useCarrito()
+  const [procesando, setProcesando] = useState(false)
+  const [errorCheckout, setErrorCheckout] = useState('')
+  const [ordenCreada, setOrdenCreada] = useState(null)
   const cantidadProductos = productos.reduce(
     (cantidad, producto) => cantidad + producto.cantidad,
     0,
   )
+
+  async function confirmarCompra() {
+    setProcesando(true)
+    setErrorCheckout('')
+
+    try {
+      const orden = await crearOrden(items)
+      vaciarCarrito()
+      setOrdenCreada(orden)
+    } catch (errorApi) {
+      setErrorCheckout(mensajeDeError(errorApi))
+    } finally {
+      setProcesando(false)
+    }
+  }
 
   return (
     <main>
@@ -62,6 +85,17 @@ function CarritoPage() {
         <p>Revisa las cantidades y el total antes de continuar.</p>
 
         {error && <p role="alert">{error}</p>}
+        {errorCheckout && <p role="alert">{errorCheckout}</p>}
+        {ordenCreada && (
+          <div className="confirmacion-orden" role="status">
+            <h2>Compra confirmada</h2>
+            <p>
+              La orden #{ordenCreada.id} fue creada por{' '}
+              {formatearPrecio(Number(ordenCreada.total))}.
+            </p>
+            <Link className="button" to="/mis-ordenes">Ver mis órdenes</Link>
+          </div>
+        )}
 
         {productos.length === 0 ? (
           <div className="carrito-vacio">
@@ -116,6 +150,26 @@ function CarritoPage() {
                   Compra simulada: no se procesan pagos ni datos personales.
                 </p>
                 <Link className="button" to="/productos">Seguir comprando</Link>
+                {!estaLogueado && (
+                  <Link className="button" to="/login">
+                    Inicia sesión para comprar
+                  </Link>
+                )}
+                {usuario?.rol === 'CLIENTE' && (
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={procesando}
+                    onClick={confirmarCompra}
+                  >
+                    {procesando ? 'Confirmando...' : 'Confirmar compra'}
+                  </button>
+                )}
+                {estaLogueado && usuario?.rol !== 'CLIENTE' && (
+                  <p className="nota-simulacion">
+                    Solo una cuenta CLIENTE puede confirmar una compra.
+                  </p>
+                )}
                 <button
                   className="button secondary"
                   type="button"
