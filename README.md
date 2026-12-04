@@ -58,6 +58,7 @@ Está en `.env.example`. Si no se define, `api.js` usa ese mismo valor.
 | Rol | Email | Contraseña |
 | --- | --- | --- |
 | `ADMIN` | `admin@sonidovivo.cl` | `Admin123!` |
+| `VENDEDOR` | `vendedor@sonidovivo.cl` | `Vendedor123!` |
 
 Lo crea el backend al arrancar en perfil `dev`. Para probar como `CLIENTE`, crea una cuenta en `/registro`: todo registro nuevo queda como `CLIENTE`.
 
@@ -89,6 +90,7 @@ Página React → service (authService, productosService, contactoService)
 | Contacto `/contacto` | `POST /contacto` |
 | Checkout `/carrito` | `POST /ordenes` (CLIENTE) |
 | Mis órdenes `/mis-ordenes` | `GET /ordenes/mias` (CLIENTE) |
+| Órdenes `/admin/ordenes` | `GET /ordenes` y `GET /ordenes/{id}` (ADMIN/VENDEDOR) |
 | Administración `/admin/productos` | `GET`, `POST`, `PUT` y `DELETE /productos` (ADMIN) |
 
 El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`) y toma precio y stock de los productos que entregó la API. Al confirmar, el frontend envía únicamente producto y cantidad; el backend vuelve a validar stock, calcula el total y registra la orden. El carrito se vacía solo cuando la API confirma la compra.
@@ -101,6 +103,7 @@ El carrito se guarda en el navegador (`localStorage`, clave `sonidoVivoCarrito`)
 | `/login`, `/registro` | Público (en el menú solo para quien no tiene sesión) |
 | `/mis-ordenes` | Solo `CLIENTE` |
 | `/admin/productos` | Solo `ADMIN` |
+| `/admin/ordenes`, `/admin/ordenes/:id` | `ADMIN` y `VENDEDOR` (solo lectura) |
 | `/sin-permisos` | Página que ve un usuario con sesión pero sin el rol requerido |
 
 - **`RutaProtegida`** (`src/components/RutaProtegida.jsx`) envuelve una página y recibe los roles permitidos. Sin sesión redirige a `/login`; con un rol no permitido redirige a `/sin-permisos`.

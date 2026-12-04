@@ -42,6 +42,8 @@ describe('menú del SiteHeader según el rol', () => {
     expect(hayEnlace('Iniciar sesión')).toBe(true)
     expect(hayEnlace('Registrarse')).toBe(true)
     expect(hayEnlace('Administración')).toBe(false)
+    expect(hayEnlace('Órdenes')).toBe(false)
+    expect(hayEnlace('Mis órdenes')).toBe(false)
     expect(
       screen.queryByRole('button', { name: 'Cerrar sesión' }),
     ).not.toBeInTheDocument()
@@ -54,6 +56,8 @@ describe('menú del SiteHeader según el rol', () => {
 
     expect(hayEnlace('Productos')).toBe(true)
     expect(hayEnlace('Administración')).toBe(false)
+    expect(hayEnlace('Mis órdenes')).toBe(true)
+    expect(hayEnlace('Órdenes')).toBe(false)
     expect(hayEnlace('Iniciar sesión')).toBe(false)
     expect(hayEnlace('Registrarse')).toBe(false)
     expect(
@@ -68,6 +72,8 @@ describe('menú del SiteHeader según el rol', () => {
 
     expect(hayEnlace('Productos')).toBe(true)
     expect(hayEnlace('Administración')).toBe(false)
+    expect(hayEnlace('Órdenes')).toBe(true)
+    expect(hayEnlace('Mis órdenes')).toBe(false)
     expect(
       screen.getByRole('button', { name: 'Cerrar sesión' }),
     ).toBeInTheDocument()
@@ -79,6 +85,7 @@ describe('menú del SiteHeader según el rol', () => {
     mostrarMenu()
 
     expect(hayEnlace('Administración')).toBe(true)
+    expect(hayEnlace('Órdenes')).toBe(true)
     expect(hayEnlace('Iniciar sesión')).toBe(false)
   })
 })
